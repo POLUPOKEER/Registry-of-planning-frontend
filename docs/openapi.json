@@ -1,0 +1,2142 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Реестр градостроительных нормативов",
+    "version": "0.1.0",
+    "description": "Согласуемый контракт отдельного сервиса. Браузерский клиент использует cookie access_token того же origin. Все операции управления требуют проверенный admin claim. Операции потребления шаблонов предварительные, их формат согласуется по записи из БД UrbanSketch.pro."
+  },
+  "servers": [
+    {
+      "url": "/registry/api/v1",
+      "description": "Маршрут отдельного API через reverse proxy на origin UrbanSketch.pro."
+    }
+  ],
+  "security": [
+    {
+      "AccessCookie": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Сессия"
+    },
+    {
+      "name": "Территории"
+    },
+    {
+      "name": "Документы"
+    },
+    {
+      "name": "Нормативы"
+    },
+    {
+      "name": "Шаблоны"
+    },
+    {
+      "name": "Потребители ТЭП (предварительно)"
+    }
+  ],
+  "paths": {
+    "/session": {
+      "get": {
+        "tags": [
+          "Сессия"
+        ],
+        "operationId": "getSession",
+        "summary": "Получить текущую сессию",
+        "description": "JWT из cookie проверяется на сервере. Токен в теле ответа отсутствует.",
+        "responses": {
+          "200": {
+            "description": "Сессия действительна. У пользователя может отсутствовать право управления.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/territories": {
+      "get": {
+        "tags": [
+          "Территории"
+        ],
+        "operationId": "listTerritories",
+        "summary": "Получить территории",
+        "responses": {
+          "200": {
+            "description": "Территории реестра.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Territory"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Территории"
+        ],
+        "operationId": "createTerritory",
+        "summary": "Создать территорию",
+        "description": "Проверяет дубликаты имени региона и города и повтор внешнего идентификатора.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerritoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Территория создана.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Territory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/territories/{territoryId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TerritoryId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Территории"
+        ],
+        "operationId": "updateTerritory",
+        "summary": "Обновить территорию",
+        "description": "Заменяет редактируемые поля территории.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerritoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Территория обновлена.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Territory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/documents": {
+      "get": {
+        "tags": [
+          "Документы"
+        ],
+        "operationId": "listDocuments",
+        "summary": "Получить документы и редакции",
+        "responses": {
+          "200": {
+            "description": "Документы с редакциями и актуальным статусом распознавания.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentRecord"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Документы"
+        ],
+        "operationId": "createDocument",
+        "summary": "Загрузить новый документ",
+        "description": "Сохраняет оригинал PDF с компьютера или по прямой ссылке.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approvedAt",
+                  "territoryId",
+                  "type",
+                  "title",
+                  "number"
+                ],
+                "properties": {
+                  "approvedAt": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "territoryId": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "type": {
+                    "$ref": "#/components/schemas/DocumentType"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Оригинал PDF."
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Прямая ссылка HTTPS, с которой сервер получает PDF."
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "file"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  }
+                ],
+                "additionalProperties": false
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "application/pdf"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Сохранены документ и первая редакция со статусом idle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/tooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/unsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/documents/{documentId}/revisions": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DocumentId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Документы"
+        ],
+        "operationId": "addRevision",
+        "summary": "Добавить редакцию PDF",
+        "description": "Добавляет редакцию, сохраняя прежние оригиналы.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approvedAt"
+                ],
+                "properties": {
+                  "approvedAt": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Оригинал PDF."
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Прямая ссылка HTTPS, с которой сервер получает PDF."
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "file"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  }
+                ],
+                "additionalProperties": false
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "application/pdf"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Сохранена новая редакция со статусом idle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/tooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/unsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/revisions/{revisionId}/original": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/RevisionId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Документы"
+        ],
+        "operationId": "getOriginal",
+        "summary": "Открыть оригинал PDF",
+        "parameters": [
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "example": "bytes=0-65535"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Полный файл.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Отдача для просмотра с безопасным именем файла.",
+                "schema": {
+                  "type": "string",
+                  "example": "inline; filename=\"standards.pdf\""
+                }
+              },
+              "Accept-Ranges": {
+                "description": "Поддержка диапазонов байтов.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "bytes"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Часть файла по допустимому диапазону.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Отдача для просмотра с безопасным именем файла.",
+                "schema": {
+                  "type": "string",
+                  "example": "inline; filename=\"standards.pdf\""
+                }
+              },
+              "Accept-Ranges": {
+                "description": "Поддержка диапазонов байтов.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "bytes"
+                  ]
+                }
+              },
+              "Content-Range": {
+                "description": "Диапазон в возвращаемой части.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "416": {
+            "description": "Запрошенный диапазон недоступен.",
+            "headers": {
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/revisions/{revisionId}/recognition": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/RevisionId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Документы"
+        ],
+        "operationId": "startRecognition",
+        "summary": "Запустить распознавание редакции",
+        "description": "Создаёт задание для idle или failed. Для queued или processing возвращает текущее состояние без дублирования задачи. Клиент проверяет состояние через GET /documents.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Задание принято или уже выполняется.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "Нормативы"
+        ],
+        "operationId": "listMetrics",
+        "summary": "Получить справочник типов нормативов",
+        "responses": {
+          "200": {
+            "description": "Унифицированные показатели и подсказки для шаблона.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MetricDefinition"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/indicators": {
+      "get": {
+        "tags": [
+          "Нормативы"
+        ],
+        "operationId": "listIndicators",
+        "summary": "Получить нормативные показатели",
+        "responses": {
+          "200": {
+            "description": "Доступные показатели со статусами и источниками.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Indicator"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Нормативы"
+        ],
+        "operationId": "createIndicator",
+        "summary": "Добавить показатель вручную",
+        "description": "Проверяет источник, код норматива и принадлежность зоны.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndicatorInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Показатель создан.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indicator"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/indicators/{indicatorId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/IndicatorId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Нормативы"
+        ],
+        "operationId": "updateIndicator",
+        "summary": "Обновить или подтвердить норматив",
+        "description": "Для подтверждения требуется заполненное число, единица измерения и доступная редакция источника.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndicatorInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Показатель обновлён.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indicator"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Нормативы"
+        ],
+        "operationId": "deleteIndicator",
+        "summary": "Удалить показатель из рабочего реестра",
+        "description": "Опубликованные снимки и история аудита сохраняются.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Запись удалена из рабочего реестра."
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/templates": {
+      "get": {
+        "tags": [
+          "Шаблоны"
+        ],
+        "operationId": "listTemplates",
+        "summary": "Получить доступные шаблоны ТЭП",
+        "responses": {
+          "200": {
+            "description": "Шаблоны с доступными текущему пользователю версиями.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegistryTemplate"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Шаблоны"
+        ],
+        "operationId": "createTemplate",
+        "summary": "Создать шаблон ТЭП",
+        "description": "Сервер создаёт снимок только из подтверждённых нормативов выбранной территории.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Шаблон и черновик первой версии созданы.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/templates/{templateId}/versions": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TemplateId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Шаблоны"
+        ],
+        "operationId": "createTemplateVersion",
+        "summary": "Добавить черновик версии",
+        "description": "Доступно владельцу. Создаёт новую версию с новым id.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Шаблон с новым черновиком.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/templates/{templateId}/versions/{versionId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TemplateId"
+        },
+        {
+          "$ref": "#/components/parameters/VersionId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Шаблоны"
+        ],
+        "operationId": "updateTemplateVersion",
+        "summary": "Обновить черновик версии",
+        "description": "Доступно владельцу. Опубликованный снимок защищён от изменения.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Шаблон с обновлённой версией.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/templates/{templateId}/versions/{versionId}/publication": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TemplateId"
+        },
+        {
+          "$ref": "#/components/parameters/VersionId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Шаблоны"
+        ],
+        "operationId": "publishTemplateVersion",
+        "summary": "Опубликовать версию",
+        "description": "Доступно владельцу. Проверяет состав и фиксирует снимок. Повторный запрос возвращает ту же опубликованную версию.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Опубликованный снимок с идентификатором версии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/templates/{templateId}/sharing": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TemplateId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Шаблоны"
+        ],
+        "operationId": "replaceTemplateSharing",
+        "summary": "Изменить адресный доступ",
+        "description": "Доступно владельцу. Разрешение действует на опубликованные версии, черновики остаются доступны владельцу.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegistryRequest"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Шаблон с обновлённым списком получателей.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/invalidData"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/published-templates/{templateId}/latest": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TemplateId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Потребители ТЭП (предварительно)"
+        ],
+        "operationId": "getLatestPublishedVersion",
+        "summary": "Получить последнюю опубликованную версию",
+        "x-provisional": true,
+        "security": [
+          {
+            "AccessCookie": []
+          },
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "description": "Предварительный контракт. Для потребителя проверяется право на данный шаблон. Черновики не выдаются.",
+        "responses": {
+          "200": {
+            "description": "Опубликованный снимок с максимальным доступным номером версии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedVersion"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    },
+    "/published-templates/{templateId}/versions/{versionId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TemplateId"
+        },
+        {
+          "$ref": "#/components/parameters/VersionId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Потребители ТЭП (предварительно)"
+        ],
+        "operationId": "getPublishedVersion",
+        "summary": "Получить конкретную опубликованную версию",
+        "x-provisional": true,
+        "security": [
+          {
+            "AccessCookie": []
+          },
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "description": "Предварительный контракт. Проверяется опубликованность, принадлежность шаблону и разрешение потребителя.",
+        "responses": {
+          "200": {
+            "description": "Версия для воспроизводимого расчёта.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedVersion"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "AccessCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "access_token",
+        "description": "JWT выдаётся UrbanSketch.pro. Способ проверки, аудитория, ключи и admin claim согласуются до интеграции."
+      },
+      "ServiceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Предварительная схема для доверенного потребителя ТЭП. Отдельная сервисная аудитория и разрешения на шаблоны."
+      }
+    },
+    "parameters": {
+      "TerritoryId": {
+        "name": "territoryId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "DocumentId": {
+        "name": "documentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "RevisionId": {
+        "name": "revisionId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "IndicatorId": {
+        "name": "indicatorId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "TemplateId": {
+        "name": "templateId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "VersionId": {
+        "name": "versionId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "RegistryRequest": {
+        "name": "X-Registry-Request",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "1"
+          ]
+        },
+        "description": "Обязателен вместе с доверенным браузерным Origin для защиты изменяющих запросов."
+      }
+    },
+    "responses": {
+      "badRequest": {
+        "description": "Некорректный запрос или отсутствуют обязательные поля.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "unauthorized": {
+        "description": "Сессия или сервисный токен отсутствуют, недействительны или просрочены.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "forbidden": {
+        "description": "Недостаточно прав либо запрос отклонён политикой Origin и CSRF.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "notFound": {
+        "description": "Объект отсутствует либо скрыт от текущего пользователя.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "conflict": {
+        "description": "Конфликт состояния, дубликат или попытка изменить опубликованную версию.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "tooLarge": {
+        "description": "Файл превышает настроенный лимит.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "unsupportedMediaType": {
+        "description": "Переданный документ не поддерживается.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "invalidData": {
+        "description": "Запрос понятен, но нарушает правила обработки данных.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "tooManyRequests": {
+        "description": "Превышен лимит запросов. Повторите попытку позже.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "unavailable": {
+        "description": "Сервис временно недоступен.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Id": {
+        "type": "string",
+        "description": "Непрозрачный идентификатор. Не использовать как числовой порядковый номер.",
+        "minLength": 1
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "userId",
+          "displayName",
+          "canManageRegistry"
+        ],
+        "properties": {
+          "userId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "canManageRegistry": {
+            "type": "boolean",
+            "description": "Право управления реестром, определённое по проверенному admin claim."
+          }
+        }
+      },
+      "TerritoryStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "confirmed",
+          "needs_update"
+        ]
+      },
+      "TerritoryInput": {
+        "type": "object",
+        "required": [
+          "region",
+          "city",
+          "zones",
+          "platformTerritoryId",
+          "status"
+        ],
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Субъект РФ.",
+            "minLength": 1
+          },
+          "city": {
+            "type": "string",
+            "description": "Населённый пункт. Для записи субъекта РФ используется null.",
+            "nullable": true
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "platformTerritoryId": {
+            "type": "string",
+            "description": "ID из справочника UrbanSketch.pro при наличии сопоставления.",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/TerritoryStatus"
+          }
+        }
+      },
+      "Territory": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TerritoryInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/Id"
+              }
+            }
+          }
+        ]
+      },
+      "DocumentType": {
+        "type": "string",
+        "enum": [
+          "МНГП",
+          "РНГП",
+          "СП",
+          "Иное"
+        ]
+      },
+      "ProcessingStatus": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "queued",
+          "processing",
+          "ready",
+          "failed"
+        ]
+      },
+      "Processing": {
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ProcessingStatus"
+          },
+          "message": {
+            "type": "string",
+            "description": "Диагностика, которую можно показать пользователю.",
+            "nullable": true
+          }
+        }
+      },
+      "Revision": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "approvedAt",
+          "createdAt",
+          "filename",
+          "sourceUrl",
+          "processing"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "filename": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Адрес, по которому сервер получил оригинал. Для локального файла используется null.",
+            "nullable": true
+          },
+          "processing": {
+            "$ref": "#/components/schemas/Processing"
+          }
+        }
+      },
+      "DocumentRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "territoryId",
+          "type",
+          "title",
+          "number",
+          "revisions"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "territoryId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "number": {
+            "type": "string",
+            "description": "Номер документа. Пустая строка обозначает отсутствие номера."
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "minItems": 1,
+            "description": "Редакции по возрастанию номера версии."
+          }
+        }
+      },
+      "MetricDefinition": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "category",
+          "parameter",
+          "formula"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Код унифицированного показателя.",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parameter": {
+            "type": "string",
+            "description": "Предварительный типовой ключ параметра расчётного контура.",
+            "minLength": 1
+          },
+          "formula": {
+            "type": "string",
+            "description": "Типовая формула при наличии."
+          }
+        }
+      },
+      "IndicatorStatus": {
+        "type": "string",
+        "enum": [
+          "unreviewed",
+          "needs_review",
+          "confirmed"
+        ]
+      },
+      "Source": {
+        "type": "object",
+        "required": [
+          "page",
+          "reference",
+          "excerpt"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Номер физической страницы PDF с единицы."
+          },
+          "reference": {
+            "type": "string",
+            "description": "Пункт, раздел или таблица. Пустая строка обозначает отсутствие сведений."
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Фрагмент исходного текста. Пустая строка обозначает отсутствие сведений."
+          }
+        }
+      },
+      "IndicatorInput": {
+        "type": "object",
+        "required": [
+          "revisionId",
+          "metricKey",
+          "originalName",
+          "value",
+          "unit",
+          "zone",
+          "conditions",
+          "formula",
+          "status",
+          "source"
+        ],
+        "properties": {
+          "revisionId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "metricKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "originalName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "description": "Для нераспознанного значения null. При подтверждении число обязательно."
+          },
+          "unit": {
+            "type": "string",
+            "description": "Единица измерения. При подтверждении обязательна."
+          },
+          "zone": {
+            "type": "string",
+            "description": "Зона территории или null при отсутствии ограничения.",
+            "nullable": true
+          },
+          "conditions": {
+            "type": "string",
+            "description": "Условия применения."
+          },
+          "formula": {
+            "type": "string",
+            "description": "Текст зависимости при наличии."
+          },
+          "status": {
+            "$ref": "#/components/schemas/IndicatorStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        }
+      },
+      "Indicator": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/IndicatorInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/Id"
+              }
+            }
+          }
+        ]
+      },
+      "TemplateSelection": {
+        "type": "object",
+        "required": [
+          "indicatorId",
+          "parameter",
+          "formula",
+          "selectionReason"
+        ],
+        "properties": {
+          "indicatorId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "parameter": {
+            "type": "string",
+            "description": "Ключ параметра расчёта ТЭП.",
+            "minLength": 1
+          },
+          "formula": {
+            "type": "string",
+            "description": "Правило расчёта при наличии."
+          },
+          "selectionReason": {
+            "type": "string",
+            "description": "Обоснование выбора. Обязательно, когда доступны конфликтующие варианты."
+          }
+        }
+      },
+      "TemplateInput": {
+        "type": "object",
+        "required": [
+          "territoryId",
+          "name",
+          "items"
+        ],
+        "properties": {
+          "territoryId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateSelection"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "TemplateItem": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "parameter",
+          "formula",
+          "selectionReason"
+        ],
+        "properties": {
+          "indicator": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "parameter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formula": {
+            "type": "string"
+          },
+          "selectionReason": {
+            "type": "string"
+          }
+        }
+      },
+      "TemplateVersion": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "createdAt",
+          "publishedAt",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Для черновика null. После публикации снимок закреплён за id версии."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateItem"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "RegistryTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "territoryId",
+          "name",
+          "ownerId",
+          "sharedWith",
+          "versions"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "territoryId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ownerId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "sharedWith": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "uniqueItems": true,
+            "description": "Список виден владельцу. Для получателя доступа возвращается пустой массив."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateVersion"
+            },
+            "minItems": 1,
+            "description": "Версии, доступные текущему пользователю, по возрастанию номера."
+          }
+        }
+      },
+      "SharingInput": {
+        "type": "object",
+        "required": [
+          "userIds"
+        ],
+        "properties": {
+          "userIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "uniqueItems": true,
+            "description": "Полная замена списка получателей. Пустой массив отзывает все адресные разрешения."
+          }
+        }
+      },
+      "PublishedVersion": {
+        "type": "object",
+        "required": [
+          "templateId",
+          "territoryId",
+          "platformTerritoryId",
+          "id",
+          "version",
+          "publishedAt",
+          "items"
+        ],
+        "properties": {
+          "templateId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "territoryId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "platformTerritoryId": {
+            "type": "string",
+            "description": "Согласованный идентификатор территории UrbanSketch.pro.",
+            "nullable": true
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateItem"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "detail",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "description": "Тип проблемы или about:blank."
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "description": "Сообщение, пригодное для показа пользователю."
+          },
+          "code": {
+            "type": "string",
+            "description": "Стабильный машинный код ошибки.",
+            "minLength": 1
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "description": "Идентификатор запроса без данных сессии."
+          }
+        }
+      }
+    }
+  }
+}
